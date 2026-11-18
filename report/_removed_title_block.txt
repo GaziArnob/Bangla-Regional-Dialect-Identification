@@ -1,0 +1,9 @@
+P("CSC 4233 Natural Language Processing, Section B, Mid-Term Project, Group G08", 10, italic=True,
+  align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, after=4)
+a = P("", 10, align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, after=2)
+add(a, "MD Hozrat Ali Naeem (23-54595-3)   |   Ahnaf Abid Riad (23-54594-3)   |   Gazi Sajid Salman (23-55602-3)")
+P("Department of Computer Science, American International University-Bangladesh (AIUB)", 9,
+  align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, after=2)
+c = P("", 9, align=WD_ALIGN_PARAGRAPH.CENTER, indent=False, after=8)
+add(c, f"Colab notebook (view access): {COLAB}   |   Data: {GITHUB}", 8)
+

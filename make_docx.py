@@ -8,7 +8,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, RGBColor
 
-OUT = "CSC4233_SecB_GXX_Proposal.docx"  # rename GXX -> your group number
+OUT = "CSC4233_SecB_G08_Proposal.docx"
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
 doc = Document()
 sec = doc.sections[0]
@@ -94,28 +94,31 @@ def table(rows, widths_mm, header=True, size=7.5):
     return t
 
 
-METH_ROWS = [('Component', 'Methods and details'), ('EDA', 'Class distribution, length statistics, top words per class before/after preprocessing, at least 3 figures.'), ('Preprocessing', 'One reusable function: regex cleaning (URL, HTML, emoji, digits; we report how rare these are in this corpus), Unicode NFC normalisation, Bangla tokeniser and stop-word list, optional Bangla stemming (limitations discussed).'), ('Ablation', 'At least 2 variants (stop-words kept vs removed, stemmed vs not, digits kept vs masked); effect on macro-F1.'), ('Representations', 'Bag of Words; TF-IDF (word unigram vs unigram+bigram, plus character n-grams); averaged Word2Vec (trained on the corpus) or pretrained FastText Bangla vectors.'), ('Classical classifiers', 'Majority-class baseline; Multinomial Naive Bayes (BoW, TF-IDF); Logistic Regression and Linear SVM on all three representations (Logistic Regression / Gaussian NB on embeddings); one hyper-parameter tuned per model on validation (alpha, C, max_features).'), ('Pre-trained transformers', 'BanglaBERT, BanglishBERT (Bangla-English bilingual) and XLM-R-base, fine-tuned end-to-end on the same pipeline and splits (Colab GPU, max length 64 since sentences are short; learning rate and epochs tuned on validation). They enter the same comparison table, confusion matrix and error analysis.'), ('Optional', 'Class-conditional character n-gram language models with smoothing, classified by perplexity (only if the instructor confirms it is in scope).'), ('Protocol', 'Stratified 70/15/15 split, fixed seed, vectorisers fitted on training data only, test set used once.'), ('Evaluation', 'Accuracy, macro-precision, macro-recall, macro-F1 in one comparison table; confusion matrix of the best model.'), ('Error analysis', 'Top-10 informative words per class (Naive Bayes log-probability ratio); at least 20 misclassified examples grouped into error types.'), ('Deliverable', 'One Colab notebook (Run all) and an IEEE report (max 10 pages).')]
+METH_ROWS = [('Component', 'What we will do'), ('EDA', 'Look at how many sentences each class has, how long they are, and the most common words per class before and after preprocessing, with at least three figures.'), ('Preprocessing', 'One function that we reuse everywhere: regex cleaning (URLs, HTML, emoji, digits; we also report how often these actually appear), Unicode NFC normalisation, a Bangla tokeniser and stop-word list, and an optional simple stemmer. We will also discuss where Bangla stemming falls short.'), ('Ablation (central)', 'Our main experiment. We compare minimal preprocessing with stop-word removal, stemming, both together, and digit masking, and look at the change in macro-F1 overall and for each dialect. We expect minimal preprocessing to win, because the cues we need live in function words and verb endings.'), ('Representations', 'Bag of Words; word TF-IDF (unigrams vs unigrams + bigrams); character TF-IDF, where we try different n-gram ranges, with and without crossing word boundaries, and mixed with word features; averaged word embeddings from Word2Vec and FastText trained on our data, and pretrained FastText Bangla vectors, whose subword pieces may help with unseen dialect spellings.'), ('Classifiers', 'A majority-class baseline, Multinomial Naive Bayes (on BoW and TF-IDF), and Logistic Regression and a linear SVM on every representation (Logistic Regression or Gaussian NB for embeddings). For each model we tune one setting on the validation set (alpha, C or var_smoothing).'), ('Language model', 'One character n-gram language model per dialect with add-k smoothing; a sentence goes to the dialect whose model finds it most likely (lowest perplexity). We tune n and k on the validation set.'), ('Protocol', 'A stratified 70/15/15 split with a fixed seed. Vectorisers only ever see the training data, and we use the test set once. On top of that we run stratified 5-fold cross-validation on all 59,880 sentences.'), ('Evaluation', 'Accuracy, macro-precision, macro-recall and macro-F1 in one table. Rajshahi will only have about 130 test sentences, so we also report F1 for every class, including on all sentences through cross-validation, and the confusion matrix of the best model.'), ('Error analysis', 'The ten most telling words per class from Naive Bayes (log-probability ratio), at least 20 wrongly classified sentences that we read and sort into error types, and accuracy by sentence length.'), ('Deliverable', 'One Colab notebook that runs from top to bottom, and an IEEE report of at most 10 pages. Transformer models are left for the final-term project.')]
 
 # ---------------------------------------------------------------- content
 p = doc.add_paragraph()
-r = p.add_run("Bangla Regional Dialect Identification: Classical Pipelines versus Transformer Models")
+r = p.add_run("Bangla Regional Dialect Identification with Classical Text-Classification Pipelines")
 r.bold, r.font.size = True, Pt(14)
 p.paragraph_format.space_after = Pt(1)
-para("CSC 4233 NLP, Section B  |  Mid-Term Project Proposal (M2)  |  Group G__  |  Members: [Name, ID], [Name, ID], [Name, ID]", 7.5)
+para("CSC 4233 NLP, Section B  |  Mid-Term Project Proposal (M2)  |  Group G08  |  Members: MD Hozrat Ali Naeem (23-54595-3), Ahnaf Abid Riad (23-54594-3), Gazi Sajid Salman (23-55602-3)", 7.5)
 
 heading("1. Problem and use case")
-para("Given a short Bangla sentence, predict which regional dialect it is written in (multi-class text classification, 12 classes). "
-     "Use case: routing and handling regional-language input in Bangla chatbots, call-centre transcripts and speech-to-text "
-     "pipelines, and measuring how well standard-Bangla tools cope with regional speech. Beyond accuracy, we examine which "
-     "preprocessing choices help or hurt, because dialect cues often sit in the very words (verb endings, function words) that "
-     "standard preprocessing removes.")
+para('Most Bangla language tools are built for standard Bangla, but people often write the way they speak, in their '
+     'own regional dialect. We want to build a model that reads a short Bangla sentence and tells which of 12 '
+     'classes it belongs to: eleven regional dialects or Standard Bangla. This could help chatbots, call-centre and '
+     'speech-to-text systems deal with regional input, and it shows how well standard tools cope with it. We also '
+     'want to understand why some preprocessing steps help and others hurt: dialect differences often hide in small '
+     'function words and verb endings, which are exactly what normal preprocessing throws away.')
 
 heading("2. Dataset")
-para("<b>Main dataset: BanglaDial</b> (Mahi & Khan, Mendeley Data, v2, 2025, DOI 10.17632/sx6ybcps2n.2), <b>CC BY 4.0</b> "
-     "(academic use allowed). 60,729 sentences, 12 classes, mean 6 words per sentence. <b>Imbalanced</b>: Kishoreganj 8,691, "
-     "Chittagong 8,660, Narail 7,743, Rangpur 5,878, Narsingdi 5,735, Tangail 5,410, Standard Bangla 4,403, Barisal 4,046, "
-     "Sylhet 3,710, Mymensingh 3,096, Noakhali 2,462, Rajshahi 885 (about 10:1), so macro-F1 is the primary metric. "
-     "The notebook will read the CSV from a public GitHub link (to be added).")
+para('We use <b>BanglaDial</b> (Mahi & Khan, Mendeley Data, v2, 2025, DOI 10.17632/sx6ybcps2n.2). It is released '
+     'under <b>CC BY 4.0</b>, so academic use is allowed. It has 60,729 sentences in 12 classes, and the sentences '
+     'are short, about 6 words on average. The classes are quite unbalanced: Kishoreganj 8,691, Chittagong 8,660, '
+     'Narail 7,743, Rangpur 5,878, Narsingdi 5,735, Tangail 5,410, Standard Bangla 4,403, Barisal 4,046, Sylhet '
+     '3,710, Mymensingh 3,096, Noakhali 2,462 and Rajshahi only 885, roughly 10 to 1. That is why macro-F1 is our '
+     'main score. The notebook reads the data straight from our public GitHub repository '
+     '(github.com/GaziArnob/Bangla-Regional-Dialect-Identification).')
 table([
     ["Dataset (all Mendeley Data, all CC BY 4.0)", "Size / content", "Role", "Link"],
     ["BanglaDial", "60,729 sent., 12 labels", "Main", "data.mendeley.com/datasets/sx6ybcps2n"],
@@ -125,15 +128,16 @@ table([
     ["BD-Dialect", "Standard + 5 dialects, aligned", "Related / future", "data.mendeley.com/datasets/k769s4vk5z"],
     ["Parallel Corpus (Dialect Bias Eval.)", "15,376 pairs, 4 dialects", "Related / future", "data.mendeley.com/datasets/42gvc83xkg"],
 ], [44, 52, 28, 54])
-para("Our own audit shows BanglaDial already contains about 99% of the sentences of Vashantor, ONUBAD and the Bangla Dialect "
-     "Dataset, plus 427 repeated rows and 173 sentences carrying more than one label. We therefore deduplicate and drop "
-     "conflicting labels <i>before</i> splitting, and use the other sources only after removing shared sentences. "
-     "The Bangla Regional Dialects Speech Dataset is not used (restricted access).").paragraph_format.space_before = Pt(2)
+para('Before choosing the data we checked how the public dialect datasets relate to each other. About 99% of the '
+     'sentences in Vashantor, ONUBAD and the Bangla Dialect Dataset already appear in BanglaDial. BanglaDial itself '
+     'also has 353 repeated copies and 182 sentences that carry two different labels. So we remove duplicates and '
+     'conflicting labels first and only then split the data, and we use the other datasets only after taking out the '
+     'sentences they share. We leave out the speech dataset because access to it is restricted.').paragraph_format.space_before = Pt(2)
 
 heading("3. Methodology")
 steps = ["<b>1 Data</b>\nBanglaDial", "<b>2 Clean + split</b>\ndedup, 70/15/15\nstratified, seed", "<b>3 Preprocess</b>\nreusable fn +\nablation",
-         "<b>4 Represent</b>\nBoW, TF-IDF,\nWord2Vec", "<b>5 Models</b>\nMajority, NB, LR, SVM\nBanglaBERT, BanglishBERT, XLM-R",
-         "<b>6 Evaluate</b>\nmacro-F1, confusion\nmatrix", "<b>7 Errors</b>\ntop words,\n20+ cases"]
+         "<b>4 Represent</b>\nBoW, TF-IDF, char\nWord2Vec, FastText", "<b>5 Models</b>\nMajority, NB, LR, SVM\nchar n-gram LM",
+         "<b>6 Evaluate</b>\nmacro-F1, per-class\nF1, 5-fold CV", "<b>7 Errors</b>\ntop words,\n20+ cases"]
 cells = []
 for i, s in enumerate(steps):
     cells.append(s)
@@ -171,25 +175,25 @@ doc.add_paragraph().paragraph_format.space_after = Pt(0)
 table(METH_ROWS, [34, 148])
 
 heading("4. Risks")
-para("(i) Very short sentences (about 6 words) limit n-gram and embedding signal. (ii) Label provenance of several BanglaDial "
-     "district classes is undocumented, so label noise may cap accuracy; we report this honestly. (iii) Strong class imbalance "
-     "(Rajshahi: 885); handled with stratified splits, macro-F1 and class weights. (iv) Overlap between public dialect datasets "
-     "can inflate results; handled by deduplication. (v) Limited time before 5 Nov: transformer fine-tuning needs GPU time, so the "
-     "cross-source check is optional. (vi) The course guideline limits the mid-term to Weeks 1-5 techniques; we request the "
-     "instructor's approval to include the transformer models.")
+para('(i) The sentences are very short (about 6 words), which gives n-grams and embeddings little to work with. (ii) '
+     'The dataset does not explain how the labels of some district classes were assigned, so some labels may be '
+     'wrong and limit accuracy; we will say so openly. (iii) The classes are unbalanced (Rajshahi has only 885 '
+     'sentences); stratified splits, macro-F1 and class weights help here. (iv) Overlap between public dialect '
+     'datasets can make results look better than they are, which is why we remove duplicates first. (v) The '
+     'pretrained FastText file is large (a 3.9 GB download), so we add a quick-run switch that skips it. (vi) Time '
+     'before 5 November is short, so the cross-source check is optional.')
 
 heading("5. Member roles")
 table([
     ["#", "Member (Name, ID)", "Planned role", "Notebook / report sections"],
-    ["1", "[Name, ID]", "Data loading, deduplication, EDA, preprocessing function and ablation",
+    ["1", "MD HOZRAT ALI NAEEM (23-54595-3)", "Data loading, deduplication, EDA, preprocessing function and ablation",
      "Dataset, EDA (3+ figures), stratified split; regex cleaning, Bangla tokeniser / stop-words / stemming, ablation"],
-    ["2", "[Name, ID]", "Representations, classifiers, tuning, error analysis",
-     "BoW, TF-IDF, Word2Vec; Naive Bayes, LR, SVM; hyper-parameters; informative words, misclassified examples"],
-    ["3", "[Name, ID]", "Transformer fine-tuning, evaluation, report",
-     "BanglaBERT, BanglishBERT, XLM-R; comparison table, confusion matrix; report writing and IEEE formatting"],
+    ["2", "AHNAF ABID RIAD (23-54594-3)", "Word representations and embeddings, Naive Bayes, Logistic Regression, error analysis",
+     "BoW, word TF-IDF, Word2Vec, FastText (own and pretrained); Naive Bayes, LR; tuning; informative words, misclassified examples"],
+    ["3", "GAZI SAJID SALMAN (23-55602-3)", "Character n-gram experiments, Linear SVM, character language model, cross-validation",
+     "char n-gram settings, Linear SVM on all representations, add-k character LM, 5-fold CV, comparison table, confusion matrix"],
 ], [7, 38, 55, 82])
-para("All members write and can explain every notebook section; each member's tasks and percentage contribution are signed off "
-     "in the report appendix.", 7.2).paragraph_format.space_before = Pt(2)
+para("Everyone shares the report writing and can explain every part of the notebook. Each member's tasks and percentage contribution will be signed off in the report appendix.", 7.2).paragraph_format.space_before = Pt(2)
 
 doc.core_properties.title = "Bangla Regional Dialect Identification (Proposal)"
 doc.save(OUT)
